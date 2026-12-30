@@ -1,0 +1,28 @@
+import { MongoClient, ServerApiVersion } from "mongodb";
+import { createApp } from "./app";
+import { env, port } from "./config/env";
+import { collections, connectionUri } from "./db/collections";
+import { verifyToken } from "./lib/auth";
+
+// The client connects on the first query, so a database outage never stops the server starting.
+const client = new MongoClient(connectionUri(env), {
+  serverApi: {
+    version: ServerApiVersion.v1,
+    strict: true,
+    deprecationErrors: true,
+  },
+  // Fail with a readable error before Vercel times the request out.
+  serverSelectionTimeoutMS: 8000,
+});
+
+const app = createApp({
+  ...collections(client, env),
+  ping: () => client.db("admin").command({ ping: 1 }),
+  verifyToken,
+});
+
+app.listen(port, () => {
+  console.log(`Task Management server is running on port: ${port}`);
+});
+
+export default app;
